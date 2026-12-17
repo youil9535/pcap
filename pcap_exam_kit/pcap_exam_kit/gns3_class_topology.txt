@@ -1,0 +1,95 @@
+﻿수업 그림 GNS3 설정  (linux 클라이언트 - R1 - R2 - R3 - MainServer)
+  PC 대역 100.100.100.0/24 (DHCP),  R1-R2 1.1.1.0/30,  R2-R3 2.2.2.0/30,  서버 대역 200.200.200.0/24
+  서버 IP 200.200.200.1 은 그림에 없어서 이전 설정의 dns-server 값을 따른 추정값
+  GNS3: c7200 템플릿, slot 1 에 시리얼 모듈(PA-4T+)
+  순서: [A] 를 먼저 붙여 넣고 -> [B] 정적 또는 [C] OSPF 중 하나
+
+  [케이블] PC e0 <-> R1 f0/0,  R1 s1/0 <-> R2 s1/1,  R2 s1/0 <-> R3 s1/1,  R3 f0/0 <-> Server e0
+
+  ---------- [A] 인터페이스 + DHCP  (먼저, 공통) ----------
+  [R1]  f0/0->PC, s1/0->R2
+enable
+configure terminal
+hostname R1
+interface f0/0
+ ip address 100.100.100.254 255.255.255.0
+ no shutdown
+ exit
+interface s1/0
+ ip address 1.1.1.1 255.255.255.252
+ no shutdown
+ exit
+ip dhcp excluded-address 100.100.100.254
+ip dhcp pool LAN1
+ network 100.100.100.0 255.255.255.0
+ default-router 100.100.100.254
+ dns-server 200.200.200.1
+ exit
+  [R2]  s1/1->R1, s1/0->R3
+enable
+configure terminal
+hostname R2
+interface s1/1
+ ip address 1.1.1.2 255.255.255.252
+ no shutdown
+ exit
+interface s1/0
+ ip address 2.2.2.1 255.255.255.252
+ no shutdown
+ exit
+  [R3]  s1/1->R2, f0/0->Server
+enable
+configure terminal
+hostname R3
+interface s1/1
+ ip address 2.2.2.2 255.255.255.252
+ no shutdown
+ exit
+interface f0/0
+ ip address 200.200.200.254 255.255.255.0
+ no shutdown
+ exit
+
+  ---------- [B] 정적 라우팅  (A 다음, configure terminal 상태에서) ----------
+  규칙: ip route [직접 연결 안 된 네트워크] [마스크] [다음 라우터 주소]
+  [R1]
+ip route 2.2.2.0 255.255.255.252 1.1.1.2
+ip route 200.200.200.0 255.255.255.0 1.1.1.2
+  [R2]
+ip route 100.100.100.0 255.255.255.0 1.1.1.1
+ip route 200.200.200.0 255.255.255.0 2.2.2.2
+  [R3]
+ip route 100.100.100.0 255.255.255.0 2.2.2.1
+ip route 1.1.1.0 255.255.255.252 2.2.2.1
+
+  ---------- [C] 동적 라우팅 OSPF  (B 대신 사용) ----------
+  규칙: network [자기에게 붙어 있는 네트워크] [와일드카드 = 마스크 뒤집기] area 0
+  [R1]
+router ospf 1
+ router-id 1.1.1.1
+ network 100.100.100.0 0.0.0.255 area 0
+ network 1.1.1.0 0.0.0.3 area 0
+ passive-interface f0/0
+ exit
+  [R2]
+router ospf 1
+ router-id 2.2.2.2
+ network 1.1.1.0 0.0.0.3 area 0
+ network 2.2.2.0 0.0.0.3 area 0
+ exit
+  [R3]
+router ospf 1
+ router-id 3.3.3.3
+ network 2.2.2.0 0.0.0.3 area 0
+ network 200.200.200.0 0.0.0.255 area 0
+ passive-interface f0/0
+ exit
+
+  저장: 각 라우터에서  end  ->  write memory
+  ※ B 와 C 를 둘 다 넣으면 정적 경로(S)가 우선이라 OSPF 경로(O)가 안 보임.  C 를 확인할 땐 B 명령 앞에 no 를 붙여 지우기
+
+  [호스트]
+  PC     : DHCP (R1 이 100.100.100.1 부터 나눠 줌, 게이트웨이 100.100.100.254)
+  Server : 200.200.200.1/24, 게이트웨이 200.200.200.254, DNS 200.200.200.1
+  [확인]  show ip interface brief (up/up),  show ip route (정적 S / OSPF O),  show ip ospf neighbor (FULL),  show ip dhcp binding (R1)
+          PC 에서 traceroute 200.200.200.1  ->  100.100.100.254 -> 1.1.1.2 -> 2.2.2.2 -> 200.200.200.1

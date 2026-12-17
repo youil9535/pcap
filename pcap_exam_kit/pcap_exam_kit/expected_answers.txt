@@ -1,0 +1,26 @@
+﻿연습 파일로 돌렸을 때 나와야 하는 '정답 요약' (출력 맨 아래 부분)
+
+■ python pcap_analyzer.py merged\exam_merged.pcap      (파일 1개 - 시험과 같은 방식)
+  1. ping       : No. 105~131  출발지 210.93.6.35 -> 목적지 210.119.224.1
+  2. nslookup   : No. 134~137  조회 도메인 mid.kr
+  3. ftp        : No. 2198~2251  아이디 master / 비밀번호 123456 / 다운로드 exam.txt
+  4. hydra      : No. 2266~2592  SSH(TCP 22) 무차별 대입 공격 -> 성공
+  5. nmap       : No. 146~2183  열린 포트 11개: 21(ftp), 22(ssh), 53(domain), 80(http), 110(pop3), 111(rpcbind), 143(imap), 993(imaps), 995(pop3s), 2049(nfs), 3128(squid-http)
+  6. traceroute : No. 6~94  라우터 3개 (210.93.6.254 -> 10.10.10.2 -> 20.20.20.2 -> 210.119.224.1)
+  7. http       : No. 2767~2782  GET / HTTP/1.1 (Host: mid.kr)
+  8. ssh        : No. 2600~2639  210.93.6.35 -> 210.119.224.1:22
+  9. 구성도     : 위 [9] 참고  (그림: merged\network_topology.png)
+
+■ python pcap_analyzer.py samples                       (폴더 - 파일 10개)
+  1. ping       : 파일 5.pcap No. 5~17  출발지 210.93.6.35 -> 목적지 210.119.224.1 / 파일 6.pcap No. 3~16  출발지 210.93.6.35 -> 목적지 210.119.224.1
+  2. nslookup   : 파일 4.pcap No. 3~6  조회 도메인 mid.kr
+  3. ftp        : 파일 1.pcap No. 7~60  아이디 master / 비밀번호 123456 / 다운로드 exam.txt
+  4. hydra      : 파일 2.pcap No. 13~339  SSH(TCP 22) 무차별 대입 공격 -> 성공
+  5. nmap       : 파일 3.pcap No. 8~2045  열린 포트 11개: 21(ftp), 22(ssh), 53(domain), 80(http), 110(pop3), 111(rpcbind), 143(imap), 993(imaps), 995(pop3s), 2049(nfs), 3128(squid-http)
+  6. traceroute : 파일 7.pcap No. 3~43 / 파일 8.pcap No. 4~51  라우터 3개 (210.93.6.254 -> 10.10.10.2 -> 20.20.20.2 -> 210.119.224.1)
+  7. http       : 파일 10.pcap No. 127~142  GET / HTTP/1.1 (Host: mid.kr)
+  8. ssh        : 파일 9.pcap No. 7~46  210.93.6.35 -> 210.119.224.1:22
+  9. 구성도     : 위 [9] 참고  (그림: samples\network_topology.png)
+
+위와 같이 나오면 프로그램이 정상입니다.
+(No. 번호와 정답이 같으면 OK. 9번 그림 경로는 실행한 위치에 따라 다를 수 있음)
